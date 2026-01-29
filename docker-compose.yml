@@ -1,0 +1,46 @@
+version: '3'
+services:
+  nginx:
+   container_name: cloud-proxy
+   restart: unless-stopped
+   image: nginx:1.26-alpine
+   ports:
+     - "80:80"
+   volumes:
+     - ./nginx.conf:/etc/nginx/conf.d/default.conf:ro
+   networks:
+    - backend-net
+  db:
+   container_name: db
+   restart: unless-stopped
+   image: mariadb:10.11
+   env_file:
+    - .env
+   volumes:
+    - db_data:/var/lib/mysql
+   networks:
+    - backend-net
+   command: --transaction-isolation=READ-COMMITTED --binlog-format=ROW
+  
+  nextcloud:
+    image: nextcloud:32
+    container_name: cloud-app
+    restart: unless-stopped
+    depends_on:
+      - db
+    volumes:
+      - nextcloud_data:/var/www/html
+    env_file:
+      - .env
+    networks:
+      - backend-net
+
+volumes:
+     db_data:
+     nextcloud_data:
+
+networks:
+  backend-net:
+   driver: bridge
+  
+    
